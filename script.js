@@ -1,3 +1,8 @@
+import init, { ocen_pozycje } from "./pkg/silnik_szachowy.js";
+
+await init();
+
+console.log("Rust został uruchomiony!");
 
 // Początkowa konfiguracja planszy
 const plansza = [
@@ -18,6 +23,84 @@ const plansza = [
     "white_rook", "white_knight", "white_bishop", "white_queen",
     "white_king", "white_bishop", "white_knight", "white_rook"
 ];
+// ==========================================
+// pasek w html
+// ==========================================
+function aktualizuj_pasek(score) {
+
+    const procent_bialych =
+        100 / (1 + Math.exp(-score / 3));
+
+    const procent_czarnych =
+        100 - procent_bialych;
+
+    document.getElementById("przewaga_bialych")
+        .style.height = procent_bialych + "%";
+
+    document.getElementById("przewaga_czarnych")
+        .style.height = procent_czarnych + "%";
+
+    const tekst = document.getElementById("wynik_oceny");
+
+    tekst.textContent = Math.abs(score).toFixed(2);
+
+    if (score >= 0) {
+        tekst.style.bottom = "8px";
+        tekst.style.top = "auto";
+        tekst.style.color = "#222";
+    } else {
+        tekst.style.top = "8px";
+        tekst.style.bottom = "auto";
+        tekst.style.color = "#fff";
+    }
+}
+
+// ==========================================
+// Funkcje komunikujące się z rust
+// ==========================================
+//wypisanie wartości figur
+const wartosci_figur = {
+    white_rook: 4,
+    white_knight: 2,
+    white_bishop: 3,
+    white_queen: 9,
+    white_king: 6,
+    white_pawn: 1,
+
+    black_rook: -4,
+    black_knight: -2,
+    black_bishop: -3,
+    black_queen: -9,
+    black_king: -6,
+    black_pawn: -1
+};
+//tutaj zamieniamy plansze na szachownice którą rozumie rust
+function konwertuj_plansze() {
+    const plansza_rust = new Int32Array(64);
+
+    for (let i = 0; i < 64; i++) {
+        if (plansza[i] === null) {
+            plansza_rust[i] = 0;
+        } else {
+            plansza_rust[i] = wartosci_figur[plansza[i]];
+        }
+    }
+
+    return plansza_rust;
+}
+//aktualizacja szachownicy w ruscie
+function aktualizuj_ocene() {
+
+    const plansza_rust = konwertuj_plansze();
+
+    const wynik = ocen_pozycje(plansza_rust);
+
+    aktualizuj_pasek(wynik);
+
+    console.log("Ocena silnika Rust:", wynik);
+
+    return wynik;
+}
 
 const tabela = document.getElementById('plansza');
 const pola = tabela.querySelectorAll('td img');
@@ -461,6 +544,8 @@ tabela.addEventListener('click', (event) => {
         // Aktualizacja wyglądu planszy
         startgry();
 
+      
+
     // Zmiana tury
     tura = tura === 'w' ? 'b' : 'w';
 
@@ -477,6 +562,10 @@ tabela.addEventListener('click', (event) => {
 
         console.log('Niedozwolony ruch');
     }
-    
+      try {
+    aktualizuj_ocene();
+} catch (error) {
+    console.error('Błąd aktualizacji oceny:', error);
+}
     resetWyboru();
 });

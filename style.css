@@ -2,26 +2,25 @@
     --szachownica1: rgb(201, 189, 132);
     --szachownica2: rgb(43, 38, 31);
 }
-*{
-   background-color: teal;
-   
+body {
+    background-color: black;
 }
 table{
-    margin: 0 auto;
+    margin: 0;
     text-align: right;
     font-size: 20px;
     
 }
 tr{
     border: 1px solid black;
-    width: 100px;
-    height: 100px;
-  border-collapse: collapse;
+    width: 12,5%;
+    height: 12,5%;
+    border-collapse: collapse;
 }
 td{
     border: 1px solid black;
-    width: 100px;
-    height: 100px;  
+    width: 12,5%;
+    height: 12,5%;  
     border-collapse: collapse;
 }
 tr:nth-child(odd) td:nth-child(odd), tr:nth-child(even) td:nth-child(even){
@@ -46,4 +45,42 @@ img{
     width: 100px;
     height: 100px;
     background-color: transparent;
+}
+.gra {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+}
+
+#pasek_oceny {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 50px;
+    min-width: 35px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 5px;
+    border: 1px solid black;
+    background-color: white;
+}
+
+#przewaga_czarnych {
+    width: 100%;
+    height: 50%;
+    background-color: #222;
+    transition: height 0.4s ease;
+}
+
+#przewaga_bialych {
+    width: 100%;
+    height: 50%;
+    background-color: #fff;
+    transition: height 0.4s ease;
+}
+#ocena{
+    color: rgb(0, 0, 0);
+    background: transparent;
 }

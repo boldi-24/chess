@@ -1,16 +1,25 @@
+pub fn add(left: u64, right: u64) -> u64 {
+    left + right
+}
 
-fn main(){
-    
-    let plansza:[f64;64] =[
-   -5.0,-3.0,-3.0,-8.0,-1.0,-3.0,-3.0,-5.0,
-   -2.0,-2.0,-2.0,-2.0,-2.0,-2.0,-2.0,-2.0, 
-    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
-    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,  
-    2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
-    5.0, 3.0, 3.0, 8.0, 1.0, 3.0, 3.0, 5.0,
-    ]; 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_works() {
+        let result = add(2, 2);
+        assert_eq!(result, 4);
+    }
+}
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+pub fn ocen_pozycje(plansza: &[i32]) -> f64 {
+
+    if plansza.len() != 64 {
+        return f64::NAN;
+    }
     let wagi: [f64; 64] = [
         1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 
         1.0, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.0, 
@@ -52,32 +61,35 @@ let wagi_krola_koniec: [f64; 64] = [
     0.5, 0.6, 0.7, 0.8, 0.8, 0.7, 0.6, 0.5,
 ];
 let mut liczba_figur = 0;
-    for i in 0..64{
-        if plansza[i] != 0.0 {
-            liczba_figur += 1;
-        } 
+
+for i in 0..64 {
+    if plansza[i] != 0 {
+        liczba_figur += 1;
     }
-    let poczatek_gry =  liczba_figur >= 29;
-    let srodek_gry = liczba_figur >= 13 && liczba_figur < 29;
-    let mut score = 0.0;
-
-    for i in 0..64 {
-        if plansza[i] != 1.0 || plansza[i] != -1.0{
-            score += plansza[i] * wagi[i];
-        }else{
-            if poczatek_gry{
-                score += plansza[i] *wagi_krola_start[i];
-            }else if srodek_gry {
-                score += plansza[i] *wagi_krola_srodek[i];
-            }else{
-                score += plansza[i] *wagi_krola_koniec[i];
-                
-            }
-            
-        }
-            
-        }
-
-println!("{score}")
-
 }
+
+let poczatek_gry = liczba_figur >= 29;
+let srodek_gry = liczba_figur >= 13 && liczba_figur < 29;
+
+let mut score: f64 = 0.0;
+
+for i in 0..64 {
+
+    let figura = plansza[i] as f64;
+
+    if figura != 6.0 && figura != -6.0 {
+        score += figura * wagi[i];
+    } else {
+        if poczatek_gry {
+            score += figura * wagi_krola_start[i];
+        } else if srodek_gry {
+            score += figura * wagi_krola_srodek[i];
+        } else {
+            score += figura * wagi_krola_koniec[i];
+        }
+    }
+}
+
+score
+}
+
