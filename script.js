@@ -1,132 +1,482 @@
-//początkowa konfiguracja planszy
+
+// Początkowa konfiguracja planszy
 const plansza = [
-    "black_rook", "black_knight", "black_bishop", "black_queen", "black_king", "black_bishop", "black_knight", "black_rook"
-    ,"black_pawn", "black_pawn", "black_pawn", "black_pawn", "black_pawn", "black_pawn", "black_pawn", "black_pawn"
-    ,null, null, null, null, null, null, null, null,
+    "black_rook", "black_knight", "black_bishop", "black_queen",
+    "black_king", "black_bishop", "black_knight", "black_rook",
+
+    "black_pawn", "black_pawn", "black_pawn", "black_pawn",
+    "black_pawn", "black_pawn", "black_pawn", "black_pawn",
+
     null, null, null, null, null, null, null, null,
     null, null, null, null, null, null, null, null,
     null, null, null, null, null, null, null, null,
-    "white_pawn", "white_pawn", "white_pawn", "white_pawn", "white_pawn", "white_pawn", "white_pawn", "white_pawn",
-    "white_rook", "white_knight", "white_bishop", "white_queen", "white_king", "white_bishop", "white_knight", "white_rook"
+    null, null, null, null, null, null, null, null,
+
+    "white_pawn", "white_pawn", "white_pawn", "white_pawn",
+    "white_pawn", "white_pawn", "white_pawn", "white_pawn",
+
+    "white_rook", "white_knight", "white_bishop", "white_queen",
+    "white_king", "white_bishop", "white_knight", "white_rook"
 ];
-//ustawienie figur na planszy
+
+const tabela = document.getElementById('plansza');
+const pola = tabela.querySelectorAll('td img');
+
+const kolumny = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+
+// ==========================================
+// ZMIENNE GLOBALNE
+// ==========================================
+
+let pierwszeKlikniecie = true;
+let wybrany_pionek = null;
+let wybrana_pozycja = null;
+let wybrany_indeks = null;
+let tura = 'w';
+
+
+// ==========================================
+// WYŚWIETLANIE PLANSZY
+// ==========================================
+
 function startgry() {
-    const pola = document.querySelectorAll('img');
 
     for (let indeks = 0; indeks < plansza.length; indeks++) {
+
         const figura = plansza[indeks];
 
         if (figura !== null) {
+
             pola[indeks].src = `./figury/${figura}.png`;
             pola[indeks].alt = figura;
-        }else {
-            pola[indeks].src = '';
+
+        } else {
+
+            pola[indeks].removeAttribute('src');
             pola[indeks].alt = '';
         }
     }
 }
+
 startgry();
-//listy które będą używane do określenia kolumn i wierszy na planszy
- const wiersze = [ '0' ,'1', '2', '3', '4', '5', '6', '7', '8'];
- const kolumny = ['0' ,'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-const tabela = document.getElementById('plansza');
-//główna funkcja sprawdzania kliknięcia
-let pierwszeKlikniecie = null;
-tabela.addEventListener('click', (event) => {
-    //wczytanie komórki w której kliknięto, oraz określenie jej indeksu wiersza i kolumny
-    let komorka = event.target.closest('td');
-    const cellIndex = komorka.cellIndex;
-    const rowIndex = komorka.parentNode.rowIndex;
 
-    const wierszoddolu = tabela.rows.length - 1 - rowIndex;//odwrócenie indeksu wiersza, ponieważ wiersze w tabeli są odwrócone względem planszy
-    
-    const kolumna = event.target.closest('img');
-    let kliknieta_figura = kolumna.getAttribute('src');
-        kliknieta_figura = kliknieta_figura.replace('./figury/', '').replace('.png', '');//usunięcie ścieżki i rozszerzenia pliku z nazwy figury
-            
-                    pozycjakol = kolumny[cellIndex];
-                    pozycjarow = wiersze[wierszoddolu];
-                        var pozycja = pozycjakol + pozycjarow; //pozycja w formacie np. "a1", "b2" itd.
-   
-    
-        if (pierwszeKlikniecie === true ) {
-        
-            pierwszeKlikniecie = false;
-            wybrany_pionek = kliknieta_figura;
-            wybrana_pozycja = pozycja;
-        }else{
 
-            pierwszeKlikniecie = true;
-            wybrany_pionek = null;
-            wybrana_pozycja = null;
+// ==========================================
+// ZAMIANA INDEKSU NA POZYCJĘ SZACHOWĄ
+// ==========================================
+
+function pobierzPozycje(indeks) {
+
+    const kolumna = indeks % 8;
+    const wiersz = 8 - Math.floor(indeks / 8);
+
+    return kolumny[kolumna] + wiersz;
+}
+
+
+// ==========================================
+// RESET WYBRANEJ FIGURY
+// ==========================================
+
+function resetWyboru() {
+
+    pierwszeKlikniecie = true;
+    wybrany_pionek = null;
+    wybrana_pozycja = null;
+    wybrany_indeks = null;
+}
+
+
+// ==========================================
+// SPRAWDZANIE PRZESZKÓD
+// ==========================================
+
+function czyDrogaWolna(poczatek, koniec) {
+
+    const startWiersz = Math.floor(poczatek / 8);
+    const startKolumna = poczatek % 8;
+
+    const koniecWiersz = Math.floor(koniec / 8);
+    const koniecKolumna = koniec % 8;
+
+    const roznicaWierszy = koniecWiersz - startWiersz;
+    const roznicaKolumn = koniecKolumna - startKolumna;
+
+    // Zabezpieczenie przed ruchem na to samo pole
+    if (poczatek === koniec) return false;
+
+    // Sprawdzenie, czy droga jest prosta lub ukośna
+    if (
+        roznicaWierszy !== 0 &&
+        roznicaKolumn !== 0 &&
+        Math.abs(roznicaWierszy) !== Math.abs(roznicaKolumn)
+    ) {
+        return false;
+    }
+
+    // Kierunek poruszania się o jedno pole
+    const krokWiersz = Math.sign(roznicaWierszy);
+    const krokKolumna = Math.sign(roznicaKolumn);
+
+    // Rozpoczęcie sprawdzania od następnego pola
+    let wiersz = startWiersz + krokWiersz;
+    let kolumna = startKolumna + krokKolumna;
+
+    // Sprawdzanie wszystkich pól pomiędzy początkiem a celem
+    while (
+        wiersz !== koniecWiersz ||
+        kolumna !== koniecKolumna
+    ) {
+
+        const indeks = wiersz * 8 + kolumna;
+
+        if (plansza[indeks] !== null) {
+
+            console.log(
+                'Przeszkoda na polu:',
+                pobierzPozycje(indeks)
+            );
+
+            return false;
         }
-                 
-        
 
-
-
-        poczatkowa_figura = document.querySelectorAll('img');
-        koncowa_figura = document.querySelectorAll('img');
-    function white_pawn_move() {
-        if (pierwszeKlikniecie === false && kliknieta_figura === null) {
-        poczatkowa_figura.src = `./figury/${kliknieta_figura}.png`;
-        koncowa_figura.src = './figury/white_pawn.png';
-    }
+        wiersz += krokWiersz;
+        kolumna += krokKolumna;
     }
 
-    if (wybrany_pionek === 'white_pawn') {
-        console.log('kliknieto białego piona na pozycji: ' + pozycja);
-        
-        white_pawn_move();
-    
-    }else if (wybrany_pionek === 'black_pawn') {
-        console.log('kliknieto czarnego piona na pozycji: ' + pozycja);
-        
-        //pawn_move();
-    
-    }else if (wybrany_pionek === 'white_rook') {
-        
-        console.log('kliknieto białą wieżę na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'black_rook') {
-        
-        console.log('kliknieto czarną wieżę na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'white_knight') {
-        
-        console.log('kliknieto białego skoczka na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'black_knight') {
-        
-        console.log('kliknieto czarnego skoczka na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'white_bishop') {
-        
-        console.log('kliknieto białego gońca na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'black_bishop') {
-        
-        console.log('kliknieto czarnego gońca na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'white_queen') {
-        
-        console.log('kliknieto białą królową na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'black_queen') {
-        
-        console.log('kliknieto czarną królową na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'white_king') {
-        
-        console.log('kliknieto białego króla na pozycji: ' + pozycja);
-    
-    }else if (wybrany_pionek === 'black_king') {
-        
-        console.log('kliknieto czarnego króla na pozycji: ' + pozycja);
-    
-    }else {
-        
-        console.log('kliknieto puste pole na pozycji: ' + pozycja);
+    return true;
+}
+
+
+// ==========================================
+// SPRAWDZANIE POLA DOCELOWEGO
+// ==========================================
+
+function czyPoleDostepne(poczatek, koniec) {
+
+    const figura = plansza[poczatek];
+    const cel = plansza[koniec];
+
+    if (figura === null) return false;
+
+    // Puste pole
+    if (cel === null) return true;
+
+    const kolorFigury = figura.split('_')[0];
+    const kolorCelu = cel.split('_')[0];
+
+    // Króla nie można bezpośrednio zbić
+    if (cel.split('_')[1] === 'king') {
+        return false;
     }
+
+    // Można zbić tylko figurę przeciwnika
+    return kolorFigury !== kolorCelu;
+}
+
+
+// ==========================================
+// GŁÓWNA LOGIKA RUCHU FIGUR
+// ==========================================
+
+function sprawdzRuch(poczatek, koniec) {
+
+    // Sprawdzenie zakresu planszy
+    if (
+        !Number.isInteger(poczatek) ||
+        !Number.isInteger(koniec) ||
+        poczatek < 0 || poczatek > 63 ||
+        koniec < 0 || koniec > 63
+    ) {
+        return false;
+    }
+
+    // Figura musi zmienić pozycję
+    if (poczatek === koniec) return false;
+
+    const figura = plansza[poczatek];
+    const cel = plansza[koniec];
+
+    if (figura === null) return false;
+
+    const [kolor, rodzaj] = figura.split('_');
+
+    // Sprawdzenie pola docelowego
+    if (!czyPoleDostepne(poczatek, koniec)) {
+        return false;
+    }
+
+    // Obliczenie współrzędnych początkowych
+    const startWiersz = Math.floor(poczatek / 8);
+    const startKolumna = poczatek % 8;
+
+    // Obliczenie współrzędnych docelowych
+    const koniecWiersz = Math.floor(koniec / 8);
+    const koniecKolumna = koniec % 8;
+
+    // Obliczenie różnicy współrzędnych
+    const roznicaWierszy = koniecWiersz - startWiersz;
+    const roznicaKolumn = koniecKolumna - startKolumna;
+
+
+    switch (rodzaj) {
+
+        // ==================================
+        // PION
+        // ==================================
+
+        case 'pawn': {
+
+            // Białe idą w górę, czarne w dół
+            const kierunek = kolor === 'white' ? -1 : 1;
+
+            // Początkowy wiersz pionów
+            const startPiona = kolor === 'white' ? 6 : 1;
+
+
+            // Ruch o jedno pole do przodu
+            if (
+                roznicaWierszy === kierunek &&
+                roznicaKolumn === 0 &&
+                cel === null
+            ) {
+                return true;
+            }
+
+
+            // Ruch o dwa pola z pozycji początkowej
+            if (
+                startWiersz === startPiona &&
+                roznicaWierszy === kierunek * 2 &&
+                roznicaKolumn === 0 &&
+                cel === null
+            ) {
+                return czyDrogaWolna(poczatek, koniec);
+            }
+
+
+            // Bicie po przekątnej
+            if (
+                roznicaWierszy === kierunek &&
+                Math.abs(roznicaKolumn) === 1 &&
+                cel !== null
+            ) {
+                return true;
+            }
+
+            return false;
+        }
+
+
+        // ==================================
+        // WIEŻA
+        // ==================================
+
+        case 'rook': {
+
+            if (
+                roznicaWierszy === 0 ||
+                roznicaKolumn === 0
+            ) {
+                return czyDrogaWolna(poczatek, koniec);
+            }
+
+            return false;
+        }
+
+
+        // ==================================
+        // GONIEC
+        // ==================================
+
+        case 'bishop': {
+
+            if (
+                Math.abs(roznicaWierszy) ===
+                Math.abs(roznicaKolumn)
+            ) {
+                return czyDrogaWolna(poczatek, koniec);
+            }
+
+            return false;
+        }
+
+
+        // ==================================
+        // SKOCZEK 
+        // ==================================
+
+        case 'knight': {
+
+            
+    if (
+        (Math.abs(roznicaWierszy) === 2 &&
+         Math.abs(roznicaKolumn) === 1)
+        ||
+        (Math.abs(roznicaWierszy) === 1 &&
+         Math.abs(roznicaKolumn) === 2)
+    ) {
+        return true;
+    }
+
+    return false;
+        }
+
+        // ==================================
+        // HETMAN 
+        // ==================================
+
+        case 'queen': {
+
+            if(
+                Math.abs(roznicaWierszy)=== 
+                Math.abs(roznicaKolumn) ||  
+                    roznicaKolumn === 0 || 
+                    roznicaWierszy === 0
+            ){
+               return czyDrogaWolna(poczatek, koniec); 
+            }
+
+
+            return false;
+        }
+
+
+        // ==================================
+        // KRÓL
+        // ==================================
+
+        case 'king': {
+
+            if(
+                roznicaKolumn === 1 || roznicaKolumn === -1 ||
+                roznicaWierszy === 1 || roznicaWierszy === -1
+            ){
+                return czyPoleDostepne(poczatek,koniec);
+            }
+
+
+            return false;
+        }
+
+
+        default:
+            return false;
+    }
+}
+
+
+// ==========================================
+// GŁÓWNA OBSŁUGA KLIKNIĘĆ
+// ==========================================
+let poprzednia_komorka = null;
+tabela.addEventListener('click', (event) => {
+
+    const komorka = event.target.closest('td');
+    
+    if (!komorka) return;
+
+    const obraz = komorka.querySelector('img');
+
+    if (!obraz) return;
+
+    const indeks = Array.from(pola).indexOf(obraz);
+
+    if (indeks === -1) return;
+
+    const kliknieta_figura = plansza[indeks];
+    const pozycja = pobierzPozycje(indeks);
+    
+    // ================================
+    // Podświetlenie figury klikniętej
+    // ================================
+    
+    // Usuń podświetlenie poprzedniego pola
+    if (poprzednia_komorka !== null) {
+        poprzednia_komorka.style.backgroundColor = '';
+    }
+    //zamiana koloru na zielony
+    komorka.style.backgroundColor = 'lightgreen';
+    // zapamiętanie poprzednioego pola
+    poprzednia_komorka = komorka;
+    
+
+    // ======================================
+    // PIERWSZE KLIKNIĘCIE
+    // ======================================
+
+    if (pierwszeKlikniecie === true) {
+        // Nie można wybrać pustego pola
+        if (kliknieta_figura === null) return;
+        const [kolor] = kliknieta_figura.split('_')[0];
+        if(kolor !== tura){
+            console.log('nie wychylaj się nie twoja tura', tura, kolor);
+            return;
+        }
+
+        wybrany_pionek = kliknieta_figura;
+        wybrana_pozycja = pozycja;
+        wybrany_indeks = indeks;
+
+        pierwszeKlikniecie = false;
+
+        console.log('Wybrana figura:', wybrany_pionek);
+        console.log('Wybrana pozycja:', wybrana_pozycja);
+
+        return;
+    }
+
+
+    // ======================================
+    // DRUGIE KLIKNIĘCIE
+    // ======================================
+
+    // Ponowne kliknięcie wybranej figury
+    if (indeks === wybrany_indeks) {
+    
+        resetWyboru();
+
+        console.log('Anulowano wybór');
+
+        return;
+    }
+
+
+    // Sprawdzenie poprawności ruchu
+    if (sprawdzRuch(wybrany_indeks, indeks)) {
+    
+        // Sprawdzenie bicia
+        if (plansza[indeks] !== null) {
+
+            console.log('Zbito:', plansza[indeks]);
+        }
+
+        // Przesunięcie figury
+        plansza[indeks] = plansza[wybrany_indeks];
+
+        // Usunięcie figury z poprzedniego pola
+        plansza[wybrany_indeks] = null;
+
+        // Aktualizacja wyglądu planszy
+        startgry();
+
+    // Zmiana tury
+    tura = tura === 'w' ? 'b' : 'w';
+
+    console.log('Aktualna tura:', tura);
+
+        console.log(
+            'Poprawny ruch:',
+            wybrana_pozycja,
+            '->',
+            pozycja
+        );
+
+    } else {
+
+        console.log('Niedozwolony ruch');
+    }
+    
+    resetWyboru();
 });
-
