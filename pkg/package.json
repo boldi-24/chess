@@ -1,0 +1,15 @@
+{
+  "name": "silnik_szachowy",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "silnik_szachowy_bg.wasm",
+    "silnik_szachowy.js",
+    "silnik_szachowy.d.ts"
+  ],
+  "main": "silnik_szachowy.js",
+  "types": "silnik_szachowy.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

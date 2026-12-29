@@ -1,1 +1,9 @@
-/target
+# Pliki kompilacji Rust
+/target/
+
+# Ustawienia edytora
+/.vscode/
+
+# Pliki tymczasowe
+*.tmp
+*.log
